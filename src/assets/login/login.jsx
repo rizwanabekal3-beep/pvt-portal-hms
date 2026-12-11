@@ -65,6 +65,16 @@ function App() {
       return;
     }
 
+    if (selectedPortal === "doctor") {
+      navigate("/doctor");
+      return;
+    }
+
+    if (selectedPortal === "pharmacy") {
+      navigate("/pharmacy");
+      return;
+    }
+
     if (selectedPortal === "laboratory") {
       saveLabSession(
         {
@@ -104,7 +114,7 @@ function App() {
             <p>Better Care. Healthier Tomorrow.</p>
           </div>
         </div>
-        <span className="secure-label">✦ Secure Staff Acces</span>
+        <span className="secure-label">✦ Secure Staff Access</span>
       </header>
 
       <main className="login-main">
