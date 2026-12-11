@@ -1,6 +1,7 @@
 
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { saveLabSession } from "../../lab/labData";
 import "./login.css";
 
 const portals = [
@@ -47,6 +48,8 @@ function App() {
   const [showPassword, setShowPassword] = useState(false);
   const [userId, setUserId] = useState("");
   const [password, setPassword] = useState("");
+  const [rememberMe, setRememberMe] = useState(false);
+  const [notice, setNotice] = useState("");
 
   const selected = portals.find(
     (portal) => portal.id === selectedPortal
@@ -54,6 +57,13 @@ function App() {
 
   const handleLogin = (e) => {
     e.preventDefault();
+    setNotice("");
+
+    const trimmedId = userId.trim();
+    if (!trimmedId || !password.trim()) {
+      setNotice("Please enter your staff ID and password.");
+      return;
+    }
 
     if (selectedPortal === "doctor") {
       navigate("/doctor");
@@ -65,8 +75,23 @@ function App() {
       return;
     }
 
-    // Connect this form to your Node.js authentication API.
-    alert("Connect your backend authentication API here.");
+    if (selectedPortal === "laboratory") {
+      saveLabSession(
+        {
+          portal: "laboratory",
+          userId: trimmedId.toUpperCase(),
+          role: selected.title,
+          loggedInAt: new Date().toISOString(),
+        },
+        rememberMe
+      );
+      navigate("/lab");
+      return;
+    }
+
+    setNotice(
+      `${selected.title} backend authentication is not connected yet. Sign in through the Laboratory Portal to access the connected workspace.`
+    );
   };
 
   const goBack = () => {
@@ -74,6 +99,8 @@ function App() {
     setUserId("");
     setPassword("");
     setShowPassword(false);
+    setRememberMe(false);
+    setNotice("");
   };
 
   return (
@@ -190,13 +217,23 @@ function App() {
 
                 <div className="form-options">
                   <label className="remember">
-                    <input type="checkbox" />
+                    <input
+                      type="checkbox"
+                      checked={rememberMe}
+                      onChange={(e) => setRememberMe(e.target.checked)}
+                    />
                     Remember me
                   </label>
                   <a href="mailto:admin@medicare.com?subject=Password%20Reset">
                     Forgot password?
                   </a>
                 </div>
+
+                {notice && (
+                  <div className="login-notice" role="alert">
+                    {notice}
+                  </div>
+                )}
 
                 <button className="sign-in-button" type="submit">
                   Sign In <span>→</span>
