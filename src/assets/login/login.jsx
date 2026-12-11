@@ -1,6 +1,7 @@
 
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
+import { useAuth } from "../../auth/useAuth";
 import { saveLabSession } from "../../lab/labData";
 import "./login.css";
 
@@ -51,6 +52,10 @@ function App() {
   const [rememberMe, setRememberMe] = useState(false);
   const [notice, setNotice] = useState("");
 
+  const { login } = useAuth();
+  const location = useLocation();
+  const authRequired = Boolean(location.state?.authRequired);
+
   const selected = portals.find(
     (portal) => portal.id === selectedPortal
   );
@@ -59,9 +64,28 @@ function App() {
     e.preventDefault();
     setNotice("");
 
+    if (!selected) return;
+
     const trimmedId = userId.trim();
     if (!trimmedId || !password.trim()) {
       setNotice("Please enter your staff ID and password.");
+      return;
+    }
+
+    login({
+      role: selected.id,
+      userId: trimmedId,
+      name:
+        selected.id === "admin"
+          ? "Dr. Elena Vance"
+          : `${selected.title.replace(" Portal", "")} User`,
+    });
+
+    if (selected.id === "admin") {
+      const target = location.state?.from?.startsWith("/admin")
+        ? location.state.from
+        : "/admin";
+      navigate(target, { replace: true });
       return;
     }
 
@@ -89,9 +113,21 @@ function App() {
       return;
     }
 
-    setNotice(
-      `${selected.title} backend authentication is not connected yet. Sign in through the Laboratory Portal to access the connected workspace.`
-    );
+    navigate("/department-portal", { replace: true });
+  };
+
+  const handlePatientDemoLogin = () => {
+    login({
+      role: "patient",
+      userId: "PAT-502",
+      name: "Maya Lin",
+    });
+    navigate("/department-portal", { replace: true });
+  };
+
+  const fillDemoAdminCredentials = () => {
+    setUserId("ADM-1001");
+    setPassword("admin123");
   };
 
   const goBack = () => {
@@ -121,6 +157,12 @@ function App() {
 
         {!selectedPortal ? (
           <section className="portal-section">
+
+            {authRequired ? (
+              <div className="login-alert-banner" role="alert">
+                Administrator sign-in is required to access the MediCare Admin Portal.
+              </div>
+            ) : null}
 
             <div className="welcome-tag">
               WELCOME TO MEDICARE HOSPITAL
@@ -161,6 +203,17 @@ function App() {
               🔒 Authorized hospital personnel only.
               Your access is protected.
             </p>
+
+            <div className="patient-demo-bar">
+              <span>Testing role access control?</span>
+              <button
+                type="button"
+                className="patient-demo-link"
+                onClick={handlePatientDemoLogin}
+              >
+                Sign in as Demo Patient (blocked from Admin)
+              </button>
+            </div>
 
           </section>
         ) : (
@@ -245,6 +298,27 @@ function App() {
                 <span>{selected.icon}</span>
                 Logging in as <strong>{selected.title}</strong>
               </div>
+
+              {selected.id === "admin" ? (
+                <div className="demo-credentials-box">
+                  <span>
+                    Demo Admin: <strong>ADM-1001</strong> / <strong>admin123</strong>
+                  </span>
+                  <button
+                    type="button"
+                    className="demo-fill-btn"
+                    onClick={fillDemoAdminCredentials}
+                  >
+                    Fill Demo
+                  </button>
+                </div>
+              ) : (
+                <div className="demo-credentials-box">
+                  <span>
+                    Non-admin demo session (Admin Portal routes will be restricted).
+                  </span>
+                </div>
+              )}
 
             </div>
           </section>
