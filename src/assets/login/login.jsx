@@ -1,5 +1,6 @@
 
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import "./login.css";
 
 const portals = [
@@ -41,6 +42,7 @@ const portals = [
 ];
 
 function App() {
+  const navigate = useNavigate();
   const [selectedPortal, setSelectedPortal] = useState(null);
   const [showPassword, setShowPassword] = useState(false);
   const [userId, setUserId] = useState("");
@@ -52,6 +54,11 @@ function App() {
 
   const handleLogin = (e) => {
     e.preventDefault();
+
+    if (selectedPortal === "pharmacy") {
+      navigate("/pharmacy");
+      return;
+    }
 
     // Connect this form to your Node.js authentication API.
     alert("Connect your backend authentication API here.");
