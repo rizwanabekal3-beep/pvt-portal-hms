@@ -60,6 +60,11 @@ function App() {
       return;
     }
 
+    if (selectedPortal === "pharmacy") {
+      navigate("/pharmacy");
+      return;
+    }
+
     // Connect this form to your Node.js authentication API.
     alert("Connect your backend authentication API here.");
   };
