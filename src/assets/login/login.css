@@ -287,6 +287,21 @@ button, input {
   gap: 7px;
 }
 
+.remember input[type="checkbox"] {
+  accent-color: var(--teal);
+}
+
+.login-notice {
+  background: #f0f8f7;
+  border: 1px solid #cde7e3;
+  color: var(--dark-teal);
+  border-radius: 9px;
+  padding: 11px 13px;
+  font-size: 12px;
+  line-height: 1.5;
+  margin-bottom: 16px;
+}
+
 .form-options a {
   color: var(--teal);
   text-decoration: none;

@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../../auth/useAuth";
+import { saveLabSession } from "../../lab/labData";
 import "./login.css";
 
 const portals = [
@@ -43,13 +44,15 @@ const portals = [
 ];
 
 function App() {
+  const navigate = useNavigate();
   const [selectedPortal, setSelectedPortal] = useState(null);
   const [showPassword, setShowPassword] = useState(false);
   const [userId, setUserId] = useState("");
   const [password, setPassword] = useState("");
+  const [rememberMe, setRememberMe] = useState(false);
+  const [notice, setNotice] = useState("");
 
   const { login } = useAuth();
-  const navigate = useNavigate();
   const location = useLocation();
   const authRequired = Boolean(location.state?.authRequired);
 
@@ -59,11 +62,19 @@ function App() {
 
   const handleLogin = (e) => {
     e.preventDefault();
+    setNotice("");
+
     if (!selected) return;
+
+    const trimmedId = userId.trim();
+    if (!trimmedId || !password.trim()) {
+      setNotice("Please enter your staff ID and password.");
+      return;
+    }
 
     login({
       role: selected.id,
-      userId,
+      userId: trimmedId,
       name:
         selected.id === "admin"
           ? "Dr. Elena Vance"
@@ -75,9 +86,34 @@ function App() {
         ? location.state.from
         : "/admin";
       navigate(target, { replace: true });
-    } else {
-      navigate("/department-portal", { replace: true });
+      return;
     }
+
+    if (selectedPortal === "doctor") {
+      navigate("/doctor");
+      return;
+    }
+
+    if (selectedPortal === "pharmacy") {
+      navigate("/pharmacy");
+      return;
+    }
+
+    if (selectedPortal === "laboratory") {
+      saveLabSession(
+        {
+          portal: "laboratory",
+          userId: trimmedId.toUpperCase(),
+          role: selected.title,
+          loggedInAt: new Date().toISOString(),
+        },
+        rememberMe
+      );
+      navigate("/lab");
+      return;
+    }
+
+    navigate("/department-portal", { replace: true });
   };
 
   const handlePatientDemoLogin = () => {
@@ -99,6 +135,8 @@ function App() {
     setUserId("");
     setPassword("");
     setShowPassword(false);
+    setRememberMe(false);
+    setNotice("");
   };
 
   return (
@@ -112,7 +150,7 @@ function App() {
             <p>Better Care. Healthier Tomorrow.</p>
           </div>
         </div>
-        <span className="secure-label">✦ Secure Staff Acces</span>
+        <span className="secure-label">✦ Secure Staff Access</span>
       </header>
 
       <main className="login-main">
@@ -232,13 +270,23 @@ function App() {
 
                 <div className="form-options">
                   <label className="remember">
-                    <input type="checkbox" />
+                    <input
+                      type="checkbox"
+                      checked={rememberMe}
+                      onChange={(e) => setRememberMe(e.target.checked)}
+                    />
                     Remember me
                   </label>
                   <a href="mailto:admin@medicare.com?subject=Password%20Reset">
                     Forgot password?
                   </a>
                 </div>
+
+                {notice && (
+                  <div className="login-notice" role="alert">
+                    {notice}
+                  </div>
+                )}
 
                 <button className="sign-in-button" type="submit">
                   Sign In <span>→</span>

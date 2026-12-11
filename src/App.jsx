@@ -5,6 +5,9 @@ import AccessDenied from "./auth/AccessDenied";
 import DepartmentPortalDemo from "./auth/DepartmentPortalDemo";
 import { HospitalProvider } from "./context/HospitalContext";
 import Login from "./assets/login/login";
+import DoctorPortal from "./assets/doctor/DoctorPortal";
+import LabPortal from "./lab/lab";
+import PharmacyPortal from "./pharm";
 import AdminLayout from "./admin/AdminLayout";
 import AdminDashboard from "./admin/AdminDashboard";
 import Doctors from "./admin/Doctors";
@@ -28,6 +31,9 @@ function App() {
             <Route path="/" element={<Login />} />
             <Route path="/access-denied" element={<AccessDenied />} />
             <Route path="/department-portal" element={<DepartmentPortalDemo />} />
+            <Route path="/lab" element={<LabPortal />} />
+            <Route path="/doctor/*" element={<DoctorPortal />} />
+            <Route path="/pharmacy" element={<PharmacyPortal />} />
 
             <Route
               path="/admin"
