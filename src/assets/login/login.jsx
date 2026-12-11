@@ -75,7 +75,7 @@ function App() {
             <p>Better Care. Healthier Tomorrow.</p>
           </div>
         </div>
-        <span className="secure-label">✦ Secure Staff Access</span>
+        <span className="secure-label">✦ Secure Staff Acces</span>
       </header>
 
       <main className="login-main">
