@@ -1,3 +1,4 @@
+
 import { useEffect, useMemo, useRef, useState } from "react";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import {
@@ -18,12 +19,15 @@ import {
   X,
   ShieldCheck,
   Cross,
+  UserPlus,
 } from "lucide-react";
+
 import { useAuth } from "../auth/useAuth";
 import { useHospital } from "../context/useHospital";
 
 const NAV_ITEMS = [
   { label: "Dashboard", path: "/admin", icon: LayoutDashboard, end: true },
+  { label: "Staff Management", path: "/admin/staff", icon: UserPlus },
   { label: "Doctors", path: "/admin/doctors", icon: Stethoscope },
   { label: "Laboratory", path: "/admin/lab", icon: FlaskConical },
   { label: "Pharmacy", path: "/admin/pharmacy", icon: Pill },
@@ -31,12 +35,18 @@ const NAV_ITEMS = [
   { label: "Patients", path: "/admin/patients", icon: Users },
   { label: "Nurses", path: "/admin/nurses", icon: HeartHandshake },
   { label: "Reports", path: "/admin/reports", icon: BarChart3 },
-  { label: "Notifications", path: "/admin/notifications", icon: Bell, showBadge: true },
+  {
+    label: "Notifications",
+    path: "/admin/notifications",
+    icon: Bell,
+    showBadge: true,
+  },
   { label: "Settings", path: "/admin/settings", icon: Settings },
 ];
 
 export default function AdminLayout() {
   const { session, logout } = useAuth();
+
   const {
     doctors,
     patients,
@@ -49,9 +59,11 @@ export default function AdminLayout() {
   } = useHospital();
 
   const navigate = useNavigate();
+
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [globalQuery, setGlobalQuery] = useState("");
   const [searchFocused, setSearchFocused] = useState(false);
+
   const searchBoxRef = useRef(null);
 
   const formattedDate = useMemo(() => {
@@ -63,30 +75,44 @@ export default function AdminLayout() {
     });
   }, []);
 
-  // Close mobile drawer on Escape
+  // Close mobile sidebar using Escape
   useEffect(() => {
     if (!sidebarOpen) return;
+
     const onKeyDown = (e) => {
-      if (e.key === "Escape") setSidebarOpen(false);
+      if (e.key === "Escape") {
+        setSidebarOpen(false);
+      }
     };
+
     window.addEventListener("keydown", onKeyDown);
+
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [sidebarOpen]);
 
-  // Close search dropdown on outside click
+  // Close search dropdown when clicking outside
   useEffect(() => {
     const handleClickOutside = (e) => {
-      if (searchBoxRef.current && !searchBoxRef.current.contains(e.target)) {
+      if (
+        searchBoxRef.current &&
+        !searchBoxRef.current.contains(e.target)
+      ) {
         setSearchFocused(false);
       }
     };
+
     document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
+
+    return () =>
+      document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
+  // Global search
   const searchResults = useMemo(() => {
     const q = globalQuery.trim().toLowerCase();
+
     if (!q) return [];
+
     const matches = [];
 
     doctors.forEach((d) => {
@@ -138,7 +164,10 @@ export default function AdminLayout() {
     });
 
     medicines.forEach((m) => {
-      if (m.name.toLowerCase().includes(q) || m.category.toLowerCase().includes(q)) {
+      if (
+        m.name.toLowerCase().includes(q) ||
+        m.category.toLowerCase().includes(q)
+      ) {
         matches.push({
           id: m.id,
           title: m.name,
@@ -150,7 +179,10 @@ export default function AdminLayout() {
     });
 
     nurses.forEach((n) => {
-      if (n.name.toLowerCase().includes(q) || n.assignedWard.toLowerCase().includes(q)) {
+      if (
+        n.name.toLowerCase().includes(q) ||
+        n.assignedWard.toLowerCase().includes(q)
+      ) {
         matches.push({
           id: n.id,
           title: n.name,
@@ -162,7 +194,10 @@ export default function AdminLayout() {
     });
 
     receptions.forEach((r) => {
-      if (r.patientName.toLowerCase().includes(q) || r.id.toLowerCase().includes(q)) {
+      if (
+        r.patientName.toLowerCase().includes(q) ||
+        r.id.toLowerCase().includes(q)
+      ) {
         matches.push({
           id: r.id,
           title: `${r.patientName} (${r.id})`,
@@ -174,7 +209,15 @@ export default function AdminLayout() {
     });
 
     return matches.slice(0, 8);
-  }, [globalQuery, doctors, patients, labTests, medicines, nurses, receptions]);
+  }, [
+    globalQuery,
+    doctors,
+    patients,
+    labTests,
+    medicines,
+    nurses,
+    receptions,
+  ]);
 
   const handleLogout = () => {
     logout();
@@ -182,6 +225,7 @@ export default function AdminLayout() {
   };
 
   const adminName = settings.adminName || session?.name || "Admin";
+
   const adminInitials = adminName
     .replace(/^Dr\.\s*/i, "")
     .split(/\s+/)
@@ -199,6 +243,7 @@ export default function AdminLayout() {
         />
       ) : null}
 
+      {/* Sidebar */}
       <aside
         id="admin-sidebar"
         className={`admin-sidebar ${sidebarOpen ? "is-open" : ""}`}
@@ -208,10 +253,14 @@ export default function AdminLayout() {
           <div className="sidebar-brand__logo">
             <Cross size={20} strokeWidth={2.5} aria-hidden="true" />
           </div>
+
           <div className="sidebar-brand__text">
             <span className="sidebar-brand__name">MediCare</span>
-            <span className="sidebar-brand__sub">Admin Control Portal</span>
+            <span className="sidebar-brand__sub">
+              Admin Control Portal
+            </span>
           </div>
+
           <button
             type="button"
             className="sidebar-close-btn"
@@ -226,6 +275,7 @@ export default function AdminLayout() {
           <ul className="sidebar-nav__list">
             {NAV_ITEMS.map((item) => {
               const Icon = item.icon;
+
               return (
                 <li key={item.path}>
                   <NavLink
@@ -236,10 +286,22 @@ export default function AdminLayout() {
                       `sidebar-link ${isActive ? "is-active" : ""}`
                     }
                   >
-                    <Icon size={18} className="sidebar-link__icon" aria-hidden="true" />
-                    <span className="sidebar-link__label">{item.label}</span>
-                    {item.showBadge && metrics.unreadNotifications > 0 ? (
-                      <span className="sidebar-badge" aria-label={`${metrics.unreadNotifications} unread`}>
+                    <Icon
+                      size={18}
+                      className="sidebar-link__icon"
+                      aria-hidden="true"
+                    />
+
+                    <span className="sidebar-link__label">
+                      {item.label}
+                    </span>
+
+                    {item.showBadge &&
+                    metrics.unreadNotifications > 0 ? (
+                      <span
+                        className="sidebar-badge"
+                        aria-label={`${metrics.unreadNotifications} unread`}
+                      >
                         {metrics.unreadNotifications}
                       </span>
                     ) : null}
@@ -255,13 +317,19 @@ export default function AdminLayout() {
             <ShieldCheck size={15} aria-hidden="true" />
             <span>Admin Session Active</span>
           </div>
-          <button type="button" className="sidebar-logout-btn" onClick={handleLogout}>
+
+          <button
+            type="button"
+            className="sidebar-logout-btn"
+            onClick={handleLogout}
+          >
             <LogOut size={18} aria-hidden="true" />
             <span>Logout</span>
           </button>
         </div>
       </aside>
 
+      {/* Main Workspace */}
       <div className="admin-workspace">
         <header className="admin-topbar">
           <div className="admin-topbar__left">
@@ -277,7 +345,10 @@ export default function AdminLayout() {
             </button>
 
             <div className="topbar-welcome">
-              <p className="topbar-welcome__title">Welcome back, Admin!</p>
+              <p className="topbar-welcome__title">
+                Welcome back, Admin!
+              </p>
+
               <span className="topbar-welcome__date">
                 <Calendar size={13} aria-hidden="true" />
                 {formattedDate}
@@ -286,17 +357,24 @@ export default function AdminLayout() {
           </div>
 
           <div className="admin-topbar__right">
+            {/* Global Search */}
             <search className="topbar-search" ref={searchBoxRef}>
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
+
                   if (searchResults.length > 0) {
                     navigate(searchResults[0].path);
                     setSearchFocused(false);
                   }
                 }}
               >
-                <Search size={16} className="topbar-search__icon" aria-hidden="true" />
+                <Search
+                  size={16}
+                  className="topbar-search__icon"
+                  aria-hidden="true"
+                />
+
                 <input
                   type="search"
                   placeholder="Search doctors, patients, tests, medicines..."
@@ -311,7 +389,11 @@ export default function AdminLayout() {
               </form>
 
               {searchFocused && globalQuery.trim().length > 0 ? (
-                <div className="topbar-search__dropdown" role="region" aria-label="Search results">
+                <div
+                  className="topbar-search__dropdown"
+                  role="region"
+                  aria-label="Search results"
+                >
                   {searchResults.length > 0 ? (
                     <ul>
                       {searchResults.map((res) => (
@@ -324,9 +406,14 @@ export default function AdminLayout() {
                               setGlobalQuery("");
                             }}
                           >
-                            <span className="search-res-title">{res.title}</span>
+                            <span className="search-res-title">
+                              {res.title}
+                            </span>
+
                             <span className="search-res-meta">
-                              <span className="search-res-tag">{res.category}</span>
+                              <span className="search-res-tag">
+                                {res.category}
+                              </span>
                               {res.meta}
                             </span>
                           </button>
@@ -334,12 +421,15 @@ export default function AdminLayout() {
                       ))}
                     </ul>
                   ) : (
-                    <p className="topbar-search__empty">No matching hospital records found.</p>
+                    <p className="topbar-search__empty">
+                      No matching hospital records found.
+                    </p>
                   )}
                 </div>
               ) : null}
             </search>
 
+            {/* Notifications */}
             <button
               type="button"
               className="topbar-notif-btn"
@@ -348,28 +438,39 @@ export default function AdminLayout() {
               title="View notifications"
             >
               <Bell size={19} aria-hidden="true" />
+
               {metrics.unreadNotifications > 0 ? (
-                <span className="topbar-notif-badge">{metrics.unreadNotifications}</span>
+                <span className="topbar-notif-badge">
+                  {metrics.unreadNotifications}
+                </span>
               ) : null}
             </button>
 
+            {/* Admin Profile */}
             <button
               type="button"
               className="topbar-profile"
               onClick={() => navigate("/admin/settings")}
               title="Admin Profile & Settings"
             >
-              <span className="topbar-profile__avatar" aria-hidden="true">
+              <span
+                className="topbar-profile__avatar"
+                aria-hidden="true"
+              >
                 {adminInitials || "AD"}
               </span>
+
               <span className="topbar-profile__info">
                 <strong>{adminName}</strong>
-                <span>{session?.userId || settings.adminId} · Admin</span>
+                <span>
+                  {session?.userId || settings.adminId} · Admin
+                </span>
               </span>
             </button>
           </div>
         </header>
 
+        {/* Page Content */}
         <main className="admin-main">
           <Outlet />
         </main>

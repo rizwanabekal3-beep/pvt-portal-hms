@@ -2,8 +2,9 @@
 import { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../../auth/useAuth";
-import { saveLabSession } from "../../lab/labData";
 import "./login.css";
+
+const API_URL = "http://localhost:5000/api/staff";
 
 const portals = [
   {
@@ -45,97 +46,111 @@ const portals = [
 
 function App() {
   const navigate = useNavigate();
+  const location = useLocation();
+
   const [selectedPortal, setSelectedPortal] = useState(null);
   const [showPassword, setShowPassword] = useState(false);
   const [userId, setUserId] = useState("");
   const [password, setPassword] = useState("");
-  const [rememberMe, setRememberMe] = useState(false);
   const [notice, setNotice] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const { login } = useAuth();
-  const location = useLocation();
+
   const authRequired = Boolean(location.state?.authRequired);
 
   const selected = portals.find(
     (portal) => portal.id === selectedPortal
   );
 
-  const handleLogin = (e) => {
+  // REAL BACKEND LOGIN
+  const handleLogin = async (e) => {
     e.preventDefault();
     setNotice("");
 
     if (!selected) return;
 
     const trimmedId = userId.trim();
-    if (!trimmedId || !password.trim()) {
+
+    if (!trimmedId || !password) {
       setNotice("Please enter your staff ID and password.");
       return;
     }
 
-    login({
-      role: selected.id,
-      userId: trimmedId,
-      name:
-        selected.id === "admin"
-          ? "Dr. Elena Vance"
-          : `${selected.title.replace(" Portal", "")} User`,
-    });
+    try {
+      setIsSubmitting(true);
 
-    if (selected.id === "admin") {
-      const target = location.state?.from?.startsWith("/admin")
-        ? location.state.from
-        : "/admin";
-      navigate(target, { replace: true });
-      return;
-    }
-
-    if (selectedPortal === "doctor") {
-      navigate("/doctor");
-      return;
-    }
-
-    if (selectedPortal === "pharmacy") {
-      navigate("/pharmacy");
-      return;
-    }
-
-    if (selectedPortal === "laboratory") {
-      saveLabSession(
-        {
-          portal: "laboratory",
-          userId: trimmedId.toUpperCase(),
-          role: selected.title,
-          loggedInAt: new Date().toISOString(),
+      const response = await fetch(`${API_URL}/login`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
         },
-        rememberMe
+        body: JSON.stringify({
+          staffId: trimmedId,
+          password: password,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          data.message || "Invalid Staff ID or password."
+        );
+      }
+
+      // Verify selected portal matches actual staff role
+      if (data.staff.role !== selected.id) {
+        setNotice(
+          "Your account does not have access to this portal."
+        );
+        return;
+      }
+
+      // Save authenticated backend session
+      login({
+        role: data.staff.role,
+        userId: data.staff.staffId,
+        name: data.staff.fullName,
+        token: data.token,
+      });
+
+      // Navigate to the correct portal
+      if (selected.id === "admin") {
+        const target = location.state?.from?.startsWith("/admin")
+          ? location.state.from
+          : "/admin";
+
+        navigate(target, { replace: true });
+      } else if (selected.id === "doctor") {
+        navigate("/doctor");
+      } else if (selected.id === "pharmacy") {
+        navigate("/pharmacy");
+      } else if (selected.id === "receptionist") {
+        navigate("/receptionist");
+      } else if (selected.id === "laboratory") {
+        navigate("/lab");
+      }
+
+    } catch (error) {
+      console.error("Login error:", error);
+
+      setNotice(
+        error.message === "Failed to fetch"
+          ? "Cannot connect to MediCare server. Please check whether the backend is running."
+          : error.message
       );
-      navigate("/lab");
-      return;
+    } finally {
+      setIsSubmitting(false);
     }
-
-    navigate("/department-portal", { replace: true });
   };
 
-  const handlePatientDemoLogin = () => {
-    login({
-      role: "patient",
-      userId: "PAT-502",
-      name: "Maya Lin",
-    });
-    navigate("/department-portal", { replace: true });
-  };
-
-  const fillDemoAdminCredentials = () => {
-    setUserId("ADM-1001");
-    setPassword("admin123");
-  };
-
+  // Back to portal selection
   const goBack = () => {
     setSelectedPortal(null);
     setUserId("");
     setPassword("");
     setShowPassword(false);
-    setRememberMe(false);
     setNotice("");
   };
 
@@ -150,7 +165,10 @@ function App() {
             <p>Better Care. Healthier Tomorrow.</p>
           </div>
         </div>
-        <span className="secure-label">✦ Secure Staff Access</span>
+
+        <span className="secure-label">
+          ✦ Secure Staff Access
+        </span>
       </header>
 
       <main className="login-main">
@@ -158,11 +176,11 @@ function App() {
         {!selectedPortal ? (
           <section className="portal-section">
 
-            {authRequired ? (
+            {authRequired && (
               <div className="login-alert-banner" role="alert">
                 Administrator sign-in is required to access the MediCare Admin Portal.
               </div>
-            ) : null}
+            )}
 
             <div className="welcome-tag">
               WELCOME TO MEDICARE HOSPITAL
@@ -183,13 +201,17 @@ function App() {
                 <button
                   className="portal-card"
                   key={portal.id}
-                  onClick={() => setSelectedPortal(portal.id)}
+                  onClick={() => {
+                    setSelectedPortal(portal.id);
+                    setNotice("");
+                  }}
                 >
                   <div className="portal-icon">
                     {portal.icon}
                   </div>
 
                   <h3>{portal.title}</h3>
+
                   <p>{portal.description}</p>
 
                   <span className="portal-link">
@@ -204,23 +226,16 @@ function App() {
               Your access is protected.
             </p>
 
-            <div className="patient-demo-bar">
-              <span>Testing role access control?</span>
-              <button
-                type="button"
-                className="patient-demo-link"
-                onClick={handlePatientDemoLogin}
-              >
-                Sign in as Demo Patient (blocked from Admin)
-              </button>
-            </div>
-
           </section>
         ) : (
 
           <section className="form-section">
 
-            <button className="back-button" onClick={goBack}>
+            <button
+              className="back-button"
+              type="button"
+              onClick={goBack}
+            >
               ← Back to portals
             </button>
 
@@ -242,44 +257,45 @@ function App() {
 
               <form onSubmit={handleLogin}>
 
-                <label>{selected.loginId}</label>
+                <label htmlFor="staff-id">
+                  {selected.loginId}
+                </label>
+
                 <input
+                  id="staff-id"
+                  name="staffId"
                   type="text"
                   placeholder={`Enter your ${selected.loginId}`}
                   value={userId}
                   onChange={(e) => setUserId(e.target.value)}
+                  autoComplete="username"
                   required
                 />
 
-                <label>Password</label>
+                <label htmlFor="staff-password">
+                  Password
+                </label>
+
                 <div className="password-field">
                   <input
+                    id="staff-password"
+                    name="password"
                     type={showPassword ? "text" : "password"}
                     placeholder="Enter your password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
+                    autoComplete="current-password"
                     required
                   />
+
                   <button
                     type="button"
-                    onClick={() => setShowPassword(!showPassword)}
+                    onClick={() =>
+                      setShowPassword(!showPassword)
+                    }
                   >
                     {showPassword ? "Hide" : "Show"}
                   </button>
-                </div>
-
-                <div className="form-options">
-                  <label className="remember">
-                    <input
-                      type="checkbox"
-                      checked={rememberMe}
-                      onChange={(e) => setRememberMe(e.target.checked)}
-                    />
-                    Remember me
-                  </label>
-                  <a href="mailto:admin@medicare.com?subject=Password%20Reset">
-                    Forgot password?
-                  </a>
                 </div>
 
                 {notice && (
@@ -288,8 +304,13 @@ function App() {
                   </div>
                 )}
 
-                <button className="sign-in-button" type="submit">
-                  Sign In <span>→</span>
+                <button
+                  className="sign-in-button"
+                  type="submit"
+                  disabled={isSubmitting}
+                >
+                  {isSubmitting ? "Signing in..." : "Sign In"}
+                  {!isSubmitting && <span>→</span>}
                 </button>
 
               </form>
@@ -299,26 +320,11 @@ function App() {
                 Logging in as <strong>{selected.title}</strong>
               </div>
 
-              {selected.id === "admin" ? (
-                <div className="demo-credentials-box">
-                  <span>
-                    Demo Admin: <strong>ADM-1001</strong> / <strong>admin123</strong>
-                  </span>
-                  <button
-                    type="button"
-                    className="demo-fill-btn"
-                    onClick={fillDemoAdminCredentials}
-                  >
-                    Fill Demo
-                  </button>
-                </div>
-              ) : (
-                <div className="demo-credentials-box">
-                  <span>
-                    Non-admin demo session (Admin Portal routes will be restricted).
-                  </span>
-                </div>
-              )}
+              <div className="demo-credentials-box">
+                <span>
+                  Use your hospital-issued staff credentials.
+                </span>
+              </div>
 
             </div>
           </section>
@@ -327,8 +333,13 @@ function App() {
       </main>
 
       <footer className="login-footer">
-        <span>© 2026 MediCare Hospital. All rights reserved.</span>
-        <span>Privacy Policy · Terms & Conditions</span>
+        <span>
+          © 2026 MediCare Hospital. All rights reserved.
+        </span>
+
+        <span>
+          Privacy Policy · Terms & Conditions
+        </span>
       </footer>
 
     </div>

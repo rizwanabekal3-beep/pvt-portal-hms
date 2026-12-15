@@ -1,13 +1,15 @@
+
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import "./lab.css";
+
 import {
   INITIAL_LAB_ORDERS,
   LAB_EQUIPMENT,
   LAB_ORDERS_KEY,
-  clearLabSession,
-  getLabSession,
 } from "./labData";
+
+import { useAuth } from "../auth/useAuth";
 import { NewTestRequestForm, ResultEntryForm } from "./LabForms";
 import LabReportModal from "./LabReportModal";
 
@@ -22,7 +24,8 @@ function loadOrders() {
 
 export default function Lab() {
   const navigate = useNavigate();
-  const [session] = useState(() => getLabSession());
+  const { session, logout } = useAuth();
+
   const [orders, setOrders] = useState(loadOrders);
   const [activeTab, setActiveTab] = useState("queue");
   const [search, setSearch] = useState("");
@@ -45,6 +48,7 @@ export default function Lab() {
     const inProgress = orders.filter((o) => o.status === "In Progress").length;
     const completed = orders.filter((o) => o.status === "Completed").length;
     const critical = orders.filter((o) => o.status === "Critical").length;
+
     return {
       total: orders.length,
       pending,
@@ -56,6 +60,7 @@ export default function Lab() {
 
   const filteredOrders = useMemo(() => {
     const q = search.trim().toLowerCase();
+
     return orders.filter((o) => {
       const matchesSearch =
         !q ||
@@ -64,14 +69,19 @@ export default function Lab() {
         o.patientId.toLowerCase().includes(q) ||
         o.testName.toLowerCase().includes(q) ||
         o.doctor.toLowerCase().includes(q);
-      const matchesStatus = statusFilter === "All" || o.status === statusFilter;
+
+      const matchesStatus =
+        statusFilter === "All" || o.status === statusFilter;
+
       const matchesCategory =
         categoryFilter === "All" || o.category === categoryFilter;
+
       return matchesSearch && matchesStatus && matchesCategory;
     });
   }, [orders, search, statusFilter, categoryFilter]);
 
-  if (!session || session.portal !== "laboratory") {
+  // Check the shared authentication session.
+  if (!session || session.role?.toLowerCase() !== "laboratory") {
     return (
       <div className="lab-page">
         <header className="lab-header">
@@ -82,17 +92,45 @@ export default function Lab() {
               <p>Better Care. Healthier Tomorrow.</p>
             </div>
           </div>
+
           <span className="secure-label">✦ Secure Staff Access</span>
         </header>
 
-        <main className="lab-main" style={{ display: "grid", placeItems: "center" }}>
-          <div className="lab-form-card" style={{ maxWidth: "460px", width: "100%", textAlign: "center" }}>
-            <div className="selected-icon" style={{ margin: "0 auto 18px" }}>🔬</div>
-            <div className="welcome-tag">LABORATORY PORTAL ACCESS</div>
-            <h2 style={{ fontSize: "30px", marginTop: "14px" }}>Sign In Required</h2>
-            <p className="section-description" style={{ marginBottom: "24px" }}>
-              Please sign in through the MediCare Laboratory Portal login form to access patient diagnostics and lab reports.
+        <main
+          className="lab-main"
+          style={{ display: "grid", placeItems: "center" }}
+        >
+          <div
+            className="lab-form-card"
+            style={{
+              maxWidth: "460px",
+              width: "100%",
+              textAlign: "center",
+            }}
+          >
+            <div
+              className="selected-icon"
+              style={{ margin: "0 auto 18px" }}
+            >
+              🔬
+            </div>
+
+            <div className="welcome-tag">
+              LABORATORY PORTAL ACCESS
+            </div>
+
+            <h2 style={{ fontSize: "30px", marginTop: "14px" }}>
+              Sign In Required
+            </h2>
+
+            <p
+              className="section-description"
+              style={{ marginBottom: "24px" }}
+            >
+              Please sign in through the MediCare Laboratory Portal login
+              form to access patient diagnostics and lab reports.
             </p>
+
             <button
               type="button"
               className="lab-primary-btn"
@@ -115,13 +153,14 @@ export default function Lab() {
   const staffId = session.userId || "LAB-STAFF";
 
   const handleSignOut = () => {
-    clearLabSession();
-    navigate("/");
+    logout();
+    navigate("/", { replace: true });
   };
 
   const handleCreateOrder = (newOrder) => {
     const nextNumber = 101 + orders.length;
     const now = new Date();
+
     const formattedTime = now.toLocaleTimeString([], {
       hour: "2-digit",
       minute: "2-digit",
@@ -144,13 +183,17 @@ export default function Lab() {
 
   const handleStartProcessing = (orderId) => {
     setOrders((prev) =>
-      prev.map((o) => (o.id === orderId ? { ...o, status: "In Progress" } : o))
+      prev.map((o) =>
+        o.id === orderId ? { ...o, status: "In Progress" } : o
+      )
     );
+
     setToast(`Sample ${orderId} moved to In Progress.`);
   };
 
   const handleSaveResults = (orderId, payload) => {
     const now = new Date();
+
     const formattedTime = now.toLocaleTimeString([], {
       hour: "2-digit",
       minute: "2-digit",
@@ -167,8 +210,10 @@ export default function Lab() {
           : o
       )
     );
+
     setEditingOrderId(null);
     setActiveTab("queue");
+
     setToast(
       `Results verified for ${orderId} (${payload.status}). Diagnostic report is ready.`
     );
@@ -179,8 +224,11 @@ export default function Lab() {
     setToast("Laboratory demo records restored.");
   };
 
-  const editingOrder = orders.find((o) => o.id === editingOrderId) || null;
-  const reportOrder = orders.find((o) => o.id === reportOrderId) || null;
+  const editingOrder =
+    orders.find((o) => o.id === editingOrderId) || null;
+
+  const reportOrder =
+    orders.find((o) => o.id === reportOrderId) || null;
 
   return (
     <div className="lab-page">
@@ -194,7 +242,10 @@ export default function Lab() {
         </div>
 
         <div className="lab-header-actions">
-          <span className="lab-staff-pill">🔬 Lab ID: {staffId}</span>
+          <span className="lab-staff-pill">
+            🔬 Lab ID: {staffId}
+          </span>
+
           <button
             type="button"
             className="lab-signout-btn"
@@ -208,10 +259,14 @@ export default function Lab() {
       <main className="lab-main">
         <section className="lab-hero">
           <div>
-            <div className="welcome-tag">MEDICARE LABORATORY PORTAL</div>
+            <div className="welcome-tag">
+              MEDICARE LABORATORY PORTAL
+            </div>
+
             <h1>
               Diagnostics &amp; <span>Lab Reports.</span>
             </h1>
+
             <p className="section-description">
               Manage sample intake, process pathology queues, enter verified
               results, and issue clinical laboratory reports.
@@ -226,6 +281,7 @@ export default function Lab() {
             >
               Reset Sample Data
             </button>
+
             <button
               type="button"
               className="lab-primary-btn"
@@ -242,6 +298,7 @@ export default function Lab() {
         {toast && (
           <div className="lab-toast" role="status">
             <span>✓ {toast}</span>
+
             <button
               type="button"
               aria-label="Dismiss message"
@@ -265,7 +322,9 @@ export default function Lab() {
             <div className="lab-kpi-icon">⏳</div>
             <div>
               <div className="lab-kpi-value">{stats.pending}</div>
-              <div className="lab-kpi-label">Pending Collection / Intake</div>
+              <div className="lab-kpi-label">
+                Pending Collection / Intake
+              </div>
             </div>
           </div>
 
@@ -304,7 +363,9 @@ export default function Lab() {
 
           <button
             type="button"
-            className={`lab-tab ${activeTab === "new-request" ? "active" : ""}`}
+            className={`lab-tab ${
+              activeTab === "new-request" ? "active" : ""
+            }`}
             onClick={() => {
               setEditingOrderId(null);
               setActiveTab("new-request");
@@ -315,7 +376,9 @@ export default function Lab() {
 
           <button
             type="button"
-            className={`lab-tab ${activeTab === "equipment" ? "active" : ""}`}
+            className={`lab-tab ${
+              activeTab === "equipment" ? "active" : ""
+            }`}
             onClick={() => {
               setEditingOrderId(null);
               setActiveTab("equipment");
@@ -348,6 +411,7 @@ export default function Lab() {
                       {item.id} · {item.department}
                     </div>
                   </div>
+
                   <span
                     className={`lab-badge ${
                       item.status === "Online" ? "completed" : "pending"
@@ -373,6 +437,7 @@ export default function Lab() {
                   <span>Reagent Cartridge Level</span>
                   <span>{item.reagentLevel}%</span>
                 </div>
+
                 <div className="lab-progress-track">
                   <div
                     className="lab-progress-fill"
@@ -437,12 +502,15 @@ export default function Lab() {
                       <th>Actions</th>
                     </tr>
                   </thead>
+
                   <tbody>
                     {filteredOrders.map((order) => {
                       const statusClass = order.status
                         .toLowerCase()
                         .replace(/\s+/g, "-");
+
                       const priorityClass = order.priority.toLowerCase();
+
                       const isDone =
                         order.status === "Completed" ||
                         order.status === "Critical";
@@ -451,7 +519,9 @@ export default function Lab() {
                         <tr key={order.id}>
                           <td>
                             <div className="lab-sample-id">{order.id}</div>
-                            <div className="lab-subtext">{order.orderedAt}</div>
+                            <div className="lab-subtext">
+                              {order.orderedAt}
+                            </div>
                           </td>
 
                           <td>
@@ -487,7 +557,9 @@ export default function Lab() {
                                 <button
                                   type="button"
                                   className="lab-mini-btn"
-                                  onClick={() => handleStartProcessing(order.id)}
+                                  onClick={() =>
+                                    handleStartProcessing(order.id)
+                                  }
                                 >
                                   Start Test
                                 </button>
@@ -497,7 +569,9 @@ export default function Lab() {
                                 <button
                                   type="button"
                                   className="lab-mini-btn primary"
-                                  onClick={() => setEditingOrderId(order.id)}
+                                  onClick={() =>
+                                    setEditingOrderId(order.id)
+                                  }
                                 >
                                   Enter Results
                                 </button>
@@ -506,14 +580,19 @@ export default function Lab() {
                                   <button
                                     type="button"
                                     className="lab-mini-btn primary"
-                                    onClick={() => setReportOrderId(order.id)}
+                                    onClick={() =>
+                                      setReportOrderId(order.id)
+                                    }
                                   >
                                     View Report
                                   </button>
+
                                   <button
                                     type="button"
                                     className="lab-mini-btn"
-                                    onClick={() => setEditingOrderId(order.id)}
+                                    onClick={() =>
+                                      setEditingOrderId(order.id)
+                                    }
                                   >
                                     Edit
                                   </button>
@@ -534,7 +613,10 @@ export default function Lab() {
 
       <footer className="login-footer">
         <span>© 2026 MediCare Hospital. All rights reserved.</span>
-        <span>Laboratory Information System · Privacy Policy · Terms &amp; Conditions</span>
+        <span>
+          Laboratory Information System · Privacy Policy · Terms &amp;
+          Conditions
+        </span>
       </footer>
 
       <LabReportModal
